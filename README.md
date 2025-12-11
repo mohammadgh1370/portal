@@ -1,59 +1,188 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# راهنمای اجرا و توسعه پروژه (Docker)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+این سند نحوه راه‌اندازی و استفادهٔ محلی از پروژه با Docker (docker compose) را توضیح می‌دهد.
 
-## About Laravel
+چک‌لیست سریع
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- [ ] Docker و Docker Compose (یا Docker CLI v2) نصب شده باشد
+- [ ] متغیرهای محیطی در فایل `.env` تنظیم شده باشند (یا از `.env.example` کپی شود)
+- [ ] کانتینرها را با `docker compose up -d --build` بالا بیاورید
+- [ ] دستورهای composer، artisan و npm را داخل کانتینر `app` اجرا کنید
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+نکتهٔ مهم: کانتینرها در `docker-compose.yml` از یک متغیر محیطی `CONTAINER_NAME` برای نام کانتینرها استفاده می‌کنند. در این README مثال‌ها از `portal` به عنوان مقدار `CONTAINER_NAME` استفاده شده‌اند، بنابراین نام کانتینرها به صورت `portal_app`, `portal_db`, `portal_nginx`, `portal_redis` خواهند بود. اگر `CONTAINER_NAME` شما متفاوت است، نام‌ها را مطابق آن عوض کنید.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+پیش‌نیازها
 
-## Learning Laravel
+- Docker (Engine)
+- Docker Compose یا Docker CLI v2 (که دستور `docker compose` را پشتیبانی کند)
+- حداقل 2-3 گیگابایت فضای آزاد برای دیتابیس و نصب بسته‌ها
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+راه‌اندازی سریع (Quick start)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+1) ساخت یا بررسی فایل محیطی
 
-## Laravel Sponsors
+```bash
+# اگر فایل .env ندارید از نمونه کپی کنید
+cp .env.example .env || true
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+درون `.env` حداقل مقادیر زیر را بررسی کنید (مقادیر پیش‌فرض compose):
 
-### Premium Partners
+```
+DB_CONNECTION=mysql
+DB_HOST=db        # وقتی داخل کانتینر app اجرا می‌کنید
+DB_PORT=3306      # داخل شبکه داکر
+DB_DATABASE=portal
+DB_USERNAME=root
+DB_PASSWORD=password
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+اگر می‌خواهید از روی میزبان (host) مستقیم به دیتابیس وصل شوید (مثلاً برای ابزارهای DB) می‌توانید از `DB_HOST=127.0.0.1` و `DB_PORT=3313` استفاده کنید (در فایل compose پورت 3313 روی میزبان به 3306 در کانتینر نگاشته شده).
 
-## Contributing
+2) بالا آوردن کانتینرها
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+دستور زیر سرویس‌ها را ساخته و اجرا و بیلد می‌کند (در پس‌زمینه):
 
-## Code of Conduct
+```bash
+# نسخهٔ modern: docker compose
+docker compose up -d --build
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+# یا اگر از docker-compose قدیمی استفاده می‌کنید:
+docker-compose up -d --build
+```
 
-## Security Vulnerabilities
+3) ورود به کانتینرها
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+برای باز کردن شل در داخل کانتینر `app` و اجرای دستورات از داخل شبکهٔ داکر:
 
-## License
+```bash
+docker exec -it portal_app sh
+# یا اگر از bash پشتیبانی می‌کند
+# docker exec -it portal_app bash
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+# ورود به کانتینر دیتابیس
+docker exec -it portal_db sh
+
+# ورود به کانتینر nginx
+docker exec -it portal_nginx sh
+
+# ورود به redis
+docker exec -it portal_redis sh
+```
+
+اگر مقدار `CONTAINER_NAME` شما متفاوت است (مثلاً `myproject`)، به جای `portal` از آن مقدار استفاده کنید: `docker exec -it ${CONTAINER_NAME}_app sh`.
+
+4) نصب وابستگی‌ها (Composer / NPM)
+
+Composer (داخل کانتینر app):
+
+```bash
+# نصب composer packages
+docker exec -i portal_app composer install --no-interaction --prefer-dist --optimize-autoloader
+```
+
+اگر فایل `composer.json` نیاز به اجرای اسکریپت‌های post-install دارد یا دسترسی نوشتن لازم است، از `-u` یا اجرای دستور داخل شل کانتینر استفاده کنید.
+
+NPM / Vite (در صورت استفاده)
+
+```bash
+# نصب npm و بیلد assets (اگر داخل کانتینر node موجود باشد)
+docker exec -i portal_app sh -c "npm install && npm run build"
+```
+
+5) تولید APP_KEY و اجرای مهاجرت‌ها
+
+```bash
+# تولید کلید لاراول
+docker exec -i portal_app php artisan key:generate
+
+# اجرای مهاجرت‌ها (مطمئن شوید دیتابیس بالا آمده)
+docker exec -i portal_app php artisan migrate --force
+
+# (اختیاری) اجرای seeder
+docker exec -i portal_app php artisan db:seed --force
+```
+
+توجه: بهتر است این دستورات را از داخل کانتینر `app` اجرا کنید تا از نام سرویس `db` استفاده شود و خطای getaddrinfo رخ ندهد.
+
+6) دسترسی به اپلیکیشن
+
+در فایل `docker-compose.yml` پورت‌های nginx مپ شده‌اند. به طور پیش‌فرض:
+
+- HTTP: پورت میزبان `${HTTP_PORT:-80}` (مثال: http://localhost/)
+- HTTPS: `${HTTPS_PORT:-4443}`
+
+اگر نمی‌دانید، پس از بالا آوردن کانتینرها خروجی `docker compose ps` را بررسی کنید.
+
+دستورات مفید و عیب‌یابی
+
+- دیدن وضعیت سرویس‌ها:
+
+```bash
+docker compose ps
+# یا
+docker-compose ps
+```
+
+- دیدن لاگ‌های دیتابیس (برای دیباگ خطاهای mysql):
+
+```bash
+docker compose logs db --tail=200
+```
+
+- ریستارت یک سرویس:
+
+```bash
+docker compose restart db
+```
+
+- پایین آوردن (خاموش) کامل و حذف volumeها:
+
+```bash
+# حذف کانتینرها
+docker compose down
+
+# حذف کانتینرها و volumeهای تعریف‌شده در فایل
+docker compose down -v
+```
+
+- اگر با خطای DNS مثل `getaddrinfo for db failed` مواجه شدید:
+  1. مطمئن شوید دستور `php artisan` را داخل کانتینر `app` اجرا می‌کنید، نه روی میزبان.
+  2. بررسی کنید سرویس `db` در شبکهٔ داکر بالا آمده (`docker compose ps` و `docker compose logs db`).
+  3. بررسی کنید `DB_HOST=db` در `.env` تنظیم شده باشد (برای اجرا از داخل کانتینر). اگر می‌خواهید روی میزبان اجرا کنید از `127.0.0.1:3313` استفاده کنید.
+
+نمونهٔ اجرای migrate با انتظار برای بالا آمدن DB (در صورتی که ابزار netcat موجود باشد):
+
+```bash
+# مثال داخل کانتینر app (نیاز به nc یا ابزار معادل دارد)
+docker exec -i portal_app sh -c "until nc -z db 3306; do sleep 1; done; php artisan migrate --force"
+```
+
+تست‌ها و توسعه
+
+- اجرای تست‌های PHPUnit/پک‌های تست لاراول:
+
+```bash
+# اجرای تست‌ها از داخل کانتینر
+docker exec -it portal_app vendor/bin/phpunit
+# یا
+docker exec -it portal_app php artisan test
+```
+
+سوالات متداول (FAQ)
+
+Q: چرا وقتی روی میزبان `php artisan migrate` را اجرا می‌کنم خطای `php_network_getaddresses: getaddrinfo for db failed` می‌گیرم؟
+A: چون hostname `db` فقط داخل شبکهٔ Docker قابل حل است؛ روی میزبان باید از `127.0.0.1:3313` استفاده کنید یا دستور را داخل کانتینر اجرا کنید.
+
+Q: پورت دیتابیس روی میزبان چیست؟
+A: در این پروژه پورت 3313 روی میزبان به 3306 داخل کانتینر نگاشته شده است؛ بنابراین از host:127.0.0.1:3313 می‌توانید به mysql وصل شوید.
+
+Q: نام کانتینرها دقیقا چیست؟
+A: در فایل `docker-compose.yml` از متغیر محیطی `CONTAINER_NAME` استفاده شده؛ در مثال ما مقدارش `portal` است و کانتینرها `portal_app`, `portal_db`, `portal_nginx`, `portal_redis` خواهند بود.
+
+پایان
+
+اگر مایل باشید من می‌تونم موارد زیر رو هم اضافه کنم یا اتوماسیون انجام بدم:
+- اسکریپت‌های shell برای اجرای گام‌های راه‌اندازی (install, migrate, seed)
+- اضافه کردن یک `Makefile` با هدف‌های `make up`, `make down`, `make migrate`
+- دستورالعمل‌های اضافی برای CI/CD

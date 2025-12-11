@@ -75,6 +75,19 @@ services:
       retries: 3
       timeout: 5s
 
+  node:
+    image: node:lts-alpine
+    container_name: ${CONTAINER_NAME}_node
+    tty: true
+    user: "${UID}:${GID}"
+    volumes:
+      - ./:/var/www
+    working_dir: /var/www
+    links:
+      - app
+    networks:
+      - app_network
+
 volumes:
   database:
     driver: local
